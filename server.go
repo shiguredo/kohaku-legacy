@@ -35,8 +35,10 @@ type Server struct {
 }
 
 func NewConnect(config *Config) (driver.Conn, error) {
+	addr := fmt.Sprintf("%s:%d", config.ClickHouseAddr, config.ClickHousePort)
 	conn, err := clickhouse.Open(&clickhouse.Options{
-		Addr: []string{config.ClickHouseAddr},
+		Protocol: clickhouse.Native,
+		Addr:     []string{addr},
 		Auth: clickhouse.Auth{
 			Database: config.ClickHouseDatabase,
 			Username: config.ClickHouseUsername,
@@ -69,9 +71,9 @@ func NewConnect(config *Config) (driver.Conn, error) {
 		BlockBufferSize:      10,
 		MaxCompressionBuffer: 10240,
 		// FIXME: これは開発中のみで実際は false にする
-		TLS: &tls.Config{
-			InsecureSkipVerify: true,
-		},
+		// TLS: &tls.Config{
+		// 	InsecureSkipVerify: true,
+		// },
 	})
 	if err != nil {
 		return nil, err
@@ -221,7 +223,6 @@ func (s *Server) Start(ctx context.Context) error {
 				ch <- err
 			}
 		} else {
-			// HTTP/2 over TCP
 			if err := s.echo.Server.ListenAndServe(); err != http.ErrServerClosed {
 				ch <- err
 			}

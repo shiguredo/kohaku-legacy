@@ -42,11 +42,12 @@ type Config struct {
 
 	StatsWebhookPath string `ini:"stats_webhook_path"`
 
-	ClickHouseAddr string `ini:"click_house_addr"`
+	ClickHouseAddr string `ini:"clickhouse_addr"`
+	ClickHousePort int    `ini:"clickhouse_port"`
 
-	ClickHouseDatabase string `ini:"click_house_database"`
-	ClickHouseUsername string `ini:"click_house_username"`
-	ClickHousePassword string `ini:"click_house_password"`
+	ClickHouseDatabase string `ini:"clickhouse_database"`
+	ClickHouseUsername string `ini:"clickhouse_username"`
+	ClickHousePassword string `ini:"clickhouse_password"`
 
 	ClickHouseDebug bool `ini:"click_house_debug"`
 
@@ -162,4 +163,10 @@ func ShowConfig(config *Config) {
 	zlog.Info().Bool("exporter_https", config.ExporterHTTPS).Msg("CONF")
 	zlog.Info().Str("exporter_listen_addr", config.ExporterListenAddr).Msg("CONF")
 	zlog.Info().Int("exporter_listen_port", config.ExporterListenPort).Msg("CONF")
+
+	zlog.Info().Str("clickhouse_addr", config.ClickHouseAddr).Msg("CONF")
+	zlog.Info().Int("clickhouse_port", config.ClickHousePort).Msg("CONF")
+	zlog.Info().Str("clickhouse_database", config.ClickHouseDatabase).Msg("CONF")
+	zlog.Info().Str("clickhouse_username", config.ClickHouseUsername).Msg("CONF")
+	zlog.Info().Str("clickhouse_password", config.ClickHousePassword).Msg("CONF")
 }

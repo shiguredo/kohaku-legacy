@@ -4,9 +4,12 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:latest
     environment:
+      - CLICKHOUSE_DB=default
       - CLICKHOUSE_USER=default
       - CLICKHOUSE_PASSWORD=default
-      - CLICKHOUSE_DB=default
+      # - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     ports:
       - "8123:8123"
       - "9000:9000"
