@@ -18,6 +18,11 @@ Please read <https://github.com/shiguredo/oss/blob/master/README.en.md> before u
 Kohaku はクライアントと Sora の統計情報を Sora から統計ウェブフックで受け取り、
 ClickHouse に格納するゲートウェイです。
 
+### 注意
+
+- Kohaku 2023.1.1 は 2023.2.x でも利用できます
+- 開発版は統計ウェブフック機能が追加された Sora 2024.1.0 から利用できます
+
 ## 特徴
 
 - Sora の統計ウェブフック機能で、統計情報を受け取り [ClickHouse](https://clickhouse.com/) に格納します
