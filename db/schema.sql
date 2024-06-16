@@ -2,7 +2,8 @@ SET allow_experimental_object_type = 1;
 
 DROP TABLE IF EXISTS sora_rtc_stats;
 CREATE TABLE IF NOT EXISTS sora_rtc_stats (
-    timestamp DateTime64(3, 'UTC'),
+    -- マイクロ秒
+    timestamp DateTime64(6, 'UTC'),
 
     version String,
     label String,
@@ -19,12 +20,15 @@ CREATE TABLE IF NOT EXISTS sora_rtc_stats (
     client_id String,
     connection_id String,
 
-    rtc_stats_timestamp Float64,
+    -- マイクロ秒
+    rtc_stats_timestamp DateTime64(6, 'UTC'),
     rtc_stats_type String,
     rtc_stats_id String,
 
     rtc_stats_data JSON,
 
-    created_at DateTime64(3, 'UTC') DEFAULT now()
+    -- TTL に使うので DateTime にしている
+    created_at DateTime('UTC') DEFAULT now()
 ) ENGINE = MergeTree()
 PRIMARY KEY (connection_id, timestamp)
+TTL created_at + INTERVAL 14 DAY DELETE

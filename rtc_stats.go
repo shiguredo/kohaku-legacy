@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/labstack/echo/v4"
+	zlog "github.com/rs/zerolog/log"
 )
 
 type RTCStats struct {
@@ -45,10 +46,16 @@ func (s *Server) rtcStats(c echo.Context, stats soraConnectionStats) error {
 		}
 		// TODO: ここで timestamp と id と type が空の場合はエラーにする
 
-		// zlog.Debug().
-		// 	Str("channel_id", stats.ChannelID).
-		// 	Str("connection_id", stats.ConnectionID).
-		// 	Str("type", rtcStats.Type).Send()
+		zlog.Debug().
+			Time("timestamp", stats.Timestamp).
+			Str("channel_id", stats.ChannelID).
+			Str("connection_id", stats.ConnectionID).
+			Float64("rtc_stats_timestamp", rtcStats.Timestamp).
+			Str("rtc_stats_type", rtcStats.Type).Send()
+
+		// マイクロ秒まで入れたいので CLickHouse DateTime64 にあわせて {秒}.{マイクロ秒} 形式に変換する
+		timestamp := float64(stats.Timestamp.UTC().UnixMicro()) / 1e6
+		rtcStatsTimestamp := (rtcStats.Timestamp / 1000)
 
 		// INSERT する
 		if err := s.conn.Exec(c.Request().Context(), `
@@ -69,12 +76,12 @@ func (s *Server) rtcStats(c echo.Context, stats soraConnectionStats) error {
 				?, ?, ?,
 				?
 			)`,
-			stats.Timestamp,
+			timestamp,
 			stats.Version, stats.Label, stats.NodeName,
 			stats.Multistream, stats.Simulcast, stats.Spotlight,
 			stats.Role,
 			stats.ChannelID, stats.SessionID, stats.ClientID, stats.ConnectionID,
-			rtcStats.Timestamp, rtcStats.Type, rtcStats.ID,
+			rtcStatsTimestamp, rtcStats.Type, rtcStats.ID,
 			// stats は json.RawMessage なので string() で囲むだけ
 			string(v),
 		); err != nil {
