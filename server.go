@@ -70,7 +70,8 @@ func NewConnect(config *Config) (driver.Conn, error) {
 		ConnOpenStrategy:     clickhouse.ConnOpenInOrder,
 		BlockBufferSize:      10,
 		MaxCompressionBuffer: 10240,
-		// FIXME: これは開発中のみで実際は false にする
+		// FIXME: これは開発中のみ false で実際は false にする
+		// TODO: オプションで外出しにするべき
 		// TLS: &tls.Config{
 		// 	InsecureSkipVerify: true,
 		// },

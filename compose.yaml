@@ -7,12 +7,15 @@ services:
       - CLICKHOUSE_DB=default
       - CLICKHOUSE_USER=default
       - CLICKHOUSE_PASSWORD=default
-      # - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
+      - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
     volumes:
+      # - ./clickhouse/config.xml:/etc/clickhouse-server/config.d/config.xml
+      # - ./clickhouse/users.xml:/etc/clickhous-server/users.d/users.xml
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     ports:
       - "8123:8123"
       - "9000:9000"
+      - "9440:9440"
 
   # grafana:
   #   image: grafana/grafana:latest
