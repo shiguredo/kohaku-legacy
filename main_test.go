@@ -2,28 +2,28 @@ package kohaku
 
 import (
 	"context"
-	"fmt"
+	"log"
 	"os"
 	"testing"
-	"time"
 
-	"github.com/jackc/pgx/v4/pgxpool"
-	"github.com/ory/dockertest/v3"
-	"github.com/ory/dockertest/v3/docker"
-	db "github.com/shiguredo/kohaku/gen/sqlc"
+	ch "github.com/ClickHouse/clickhouse-go/v2"
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+	"github.com/stretchr/testify/assert"
+	"github.com/testcontainers/testcontainers-go"
+
+	"github.com/testcontainers/testcontainers-go/modules/clickhouse"
 )
 
 const (
-	connStr          = "postgres://%s:%s@%s/%s?sslmode=disable"
-	postgresUser     = "postgres"
-	postgresPassword = "password"
-	postgresDB       = "kohakutest"
-
-	port = 15890
+	clickhouseUser     = "default"
+	clickhousePassword = "default"
+	clickhouseDB       = "default"
 )
 
 var (
-	pgPool *pgxpool.Pool
+	conn *driver.Conn
+
+	addr   []string
 	server *Server
 
 	config = &Config{
@@ -32,75 +32,111 @@ var (
 		TLSVerifyCacertPath: "cert/client/ca.pem",
 		HTTPS:               true,
 		ListenAddr:          "0.0.0.0",
-		ListenPort:          port,
+		ListenPort:          15890,
 	}
 )
 
+// https://github.com/rilldata/rill/blob/65e7cb07060deab31ef1fef32e345d64d9611cb4/runtime/queries/metricsview_toplist_test.go#L25
+
 func TestMain(m *testing.M) {
-	pool, err := dockertest.NewPool("")
+	ctx := context.Background()
+
+	clickHouseContainer, err := clickhouse.RunContainer(ctx,
+		testcontainers.WithImage("clickhouse/clickhouse-server:latest"),
+		clickhouse.WithUsername(clickhouseUser),
+		clickhouse.WithPassword(clickhousePassword),
+		clickhouse.WithDatabase(clickhouseDB),
+	)
 	if err != nil {
-		panic(err)
+		log.Fatalf("failed to start container: %s", err)
 	}
 
-	pwd, _ := os.Getwd()
+	defer func() {
+		if err := clickHouseContainer.Terminate(ctx); err != nil {
+			log.Fatalf("failed to terminate container: %s", err)
+		}
+	}()
 
-	resource, err := pool.RunWithOptions(&dockertest.RunOptions{
-		Repository: "timescale/timescaledb",
-		Tag:        "latest-pg15",
-		Env: []string{
-			"POSTGRES_PASSWORD=" + postgresPassword,
-			"POSTGRES_USER=" + postgresUser,
-			"POSTGRES_DB=" + postgresDB,
-			"listen_addresses = '*'",
+	// state, err := clickHouseContainer.State(ctx)
+	// if err != nil {
+	// 	log.Fatalf("failed to get container state: %s", err) // nolint:gocritic
+	// }
+
+	host, err := clickHouseContainer.Host(ctx)
+	if err != nil {
+		log.Fatalf("failed to get container host: %s", err)
+	}
+	port, err := clickHouseContainer.MappedPort(ctx, "9000")
+	if err != nil {
+		log.Fatalf("failed to get container port: %s", err)
+	}
+
+	addr = []string{host + ":" + port.Port()}
+	conn, err := ch.Open(&ch.Options{
+		Addr: addr,
+		Auth: ch.Auth{
+			Username: clickhouseUser,
+			Password: clickhousePassword,
+			Database: clickhouseDB,
 		},
-		Mounts: []string{
-			pwd + "/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql",
-		},
-	}, func(config *docker.HostConfig) {
-		config.AutoRemove = true
-		config.RestartPolicy = docker.RestartPolicy{Name: "no"}
 	})
 	if err != nil {
-		panic(err)
+		log.Fatalf("failed to open ClickHouse connection: %s", err)
 	}
 
-	hostAndPort := resource.GetHostPort("5432/tcp")
-	dbURI := fmt.Sprintf(connStr, postgresUser, postgresPassword, hostAndPort, postgresDB)
-	config.PostgresURI = dbURI
-
-	resource.Expire(60)
-	pool.MaxWait = 60 * time.Second
-	if err = pool.Retry(func() error {
-		config, err := pgxpool.ParseConfig(dbURI)
-		if err != nil {
-			return err
-		}
-		pgPool, err = pgxpool.ConnectConfig(context.Background(), config)
-		if err != nil {
-			return err
-		}
-
-		return pgPool.Ping(context.Background())
-	}); err != nil {
-		panic(err)
+	err = conn.Ping(ctx)
+	if err != nil {
+		log.Fatalf("failed to ping ClickHouse: %s", err)
 	}
 
-	server = newTestServer(config, pgPool)
+	// ここでテストを実行する
 
 	code := m.Run()
 
-	if err := pool.Purge(resource); err != nil {
-		panic(err)
-	}
+	// 処理が終わったら、deferによってコンテナが自動的に停止して削除される
 
 	os.Exit(code)
 }
 
-func newTestServer(c *Config, pool *pgxpool.Pool) *Server {
+func open() driver.Conn {
+	conn, err := ch.Open(&ch.Options{
+		Addr: addr,
+		Auth: ch.Auth{
+			Username: clickhouseUser,
+			Password: clickhousePassword,
+			Database: clickhouseDB,
+		},
+	})
+	if err != nil {
+		log.Fatalf("failed to open ClickHouse connection: %s", err)
+	}
+
+	return conn
+}
+
+func TestDummy(t *testing.T) {
+	ctx := context.Background()
+	var err error
+
+	conn := open()
+
+	err = conn.Exec(ctx, "CREATE TABLE IF NOT EXISTS test (id UInt32, name String) ENGINE = Memory")
+	assert.NoError(t, err)
+
+	err = conn.Exec(ctx, "INSERT INTO test (id, name) VALUES (1, 'Alice')")
+	assert.NoError(t, err)
+
+	rows, err := conn.Query(ctx, "SELECT * FROM test")
+	assert.NoError(t, err)
+	assert.Len(t, rows.Columns(), 2)
+
+	log.Println("ダミーのテストが実行されました。")
+}
+
+func newTestServer(c *Config, conn driver.Conn) *Server {
 	s := &Server{
 		config: c,
-		pool:   pool,
-		query:  db.New(pool),
+		conn:   conn,
 	}
 
 	s.setupEchoServer()
