@@ -11,7 +11,18 @@
 
 ## feature/clickhouse
 
+- [CHANGE] go.mod で go 1.22.4 を要求するようにする
+  - @voluntas
+- [CHANGE] 統計エクスポーターから統計ウェブフックへ変更する
+  - HTTP/2 対応を削除
+  - 設定ファイルに stats_webhook_path を追加
+  - @voluntas
 - [CHANGE] TimescaleDB から ClickHouse へ変更する
+  - 設定ファイルに clickhouse_addr を追加
+  - 設定ファイルに clickhouse_port を追加
+  - 設定ファイルに clickhouse_database を追加
+  - 設定ファイルに clickhouse_username を追加
+  - 設定ファイルに clickhouse_password を追加
   - @voluntas
 
 ## develop
@@ -32,7 +43,7 @@
 ## 2023.1.1
 
 - [FIX] HTTP/2 Rapid Reset 対策として Go 1.21.3 以上でリリースバイナリを作成するよう修正する
-  - https://groups.google.com/g/golang-announce/c/iNNxDTCjZvo
+  - <https://groups.google.com/g/golang-announce/c/iNNxDTCjZvo>
   - @voluntas
 
 ## 2023.1.0
