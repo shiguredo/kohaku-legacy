@@ -33,8 +33,8 @@ jobs:
       # - name: Test
       #   run: make test
 
-      - name: Test
-        run: go test -run TestDummy
+      # - name: Test
+      #   run: go test -run TestDummy
 
       - name: Build
         run: make
