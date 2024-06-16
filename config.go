@@ -14,6 +14,8 @@ import (
 var Version string
 
 const (
+	DefaultStatsWebhookPath = "/stats"
+
 	DefaultLogDir  = "."
 	DefaultLogName = "kohaku.jsonl"
 
@@ -40,6 +42,17 @@ type Config struct {
 	// Days
 	LogRotateMaxAge int `ini:"log_rotate_max_age"`
 
+	StatsWebhookPath string `ini:"stats_webhook_path"`
+
+	ClickHouseAddr string `ini:"clickhouse_addr"`
+	ClickHousePort int    `ini:"clickhouse_port"`
+
+	ClickHouseDatabase string `ini:"clickhouse_database"`
+	ClickHouseUsername string `ini:"clickhouse_username"`
+	ClickHousePassword string `ini:"clickhouse_password"`
+
+	ClickHouseDebug bool `ini:"click_house_debug"`
+
 	HTTPS      bool   `ini:"https"`
 	ListenAddr string `ini:"listen_addr"`
 	ListenPort int    `ini:"listen_port"`
@@ -50,16 +63,9 @@ type Config struct {
 	ExporterListenAddr string `ini:"exporter_listen_addr"`
 	ExporterListenPort int    `ini:"exporter_listen_port"`
 
-	PostgresURI        string `ini:"postgres_uri"`
-	PostgresCACertFile string `ini:"postgres_ca_cert_file"`
-
 	TLSFullchainFile    string `ini:"tls_fullchain_file"`
 	TLSPrivkeyFile      string `ini:"tls_privkey_file"`
 	TLSVerifyCacertPath string `ini:"tls_verify_cacert_path"`
-
-	HTTP2MaxConcurrentStreams uint32 `ini:"http2_max_concurrent_streams"`
-	HTTP2MaxReadFrameSize     uint32 `ini:"http2_max_read_frame_size"`
-	HTTP2IdleTimeout          uint32 `ini:"http2_idle_timeout"`
 }
 
 func NewConfig(configFilePath string) (*Config, error) {
@@ -84,6 +90,10 @@ func NewConfig(configFilePath string) (*Config, error) {
 }
 
 func setDefaultsConfig(config *Config) {
+	if config.StatsWebhookPath == "" {
+		config.StatsWebhookPath = DefaultStatsWebhookPath
+	}
+
 	if config.LogDir == "" {
 		config.LogDir = DefaultLogDir
 	}
@@ -144,6 +154,8 @@ func ShowConfig(config *Config) {
 
 	zlog.Info().Bool("debug", config.Debug).Msg("CONF")
 
+	zlog.Info().Str("stats_webhook_path", config.StatsWebhookPath).Msg("CONF")
+
 	zlog.Info().Str("log_dir", config.LogDir).Msg("CONF")
 	zlog.Info().Str("log_name", config.LogName).Msg("CONF")
 	zlog.Info().Bool("log_stdout", config.LogStdout).Msg("CONF")
@@ -159,4 +171,10 @@ func ShowConfig(config *Config) {
 	zlog.Info().Bool("exporter_https", config.ExporterHTTPS).Msg("CONF")
 	zlog.Info().Str("exporter_listen_addr", config.ExporterListenAddr).Msg("CONF")
 	zlog.Info().Int("exporter_listen_port", config.ExporterListenPort).Msg("CONF")
+
+	zlog.Info().Str("clickhouse_addr", config.ClickHouseAddr).Msg("CONF")
+	zlog.Info().Int("clickhouse_port", config.ClickHousePort).Msg("CONF")
+	zlog.Info().Str("clickhouse_database", config.ClickHouseDatabase).Msg("CONF")
+	zlog.Info().Str("clickhouse_username", config.ClickHouseUsername).Msg("CONF")
+	zlog.Info().Str("clickhouse_password", config.ClickHousePassword).Msg("CONF")
 }
