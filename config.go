@@ -14,6 +14,8 @@ import (
 var Version string
 
 const (
+	DefaultStatsWebhookPath = "/stats"
+
 	DefaultLogDir  = "."
 	DefaultLogName = "kohaku.jsonl"
 
@@ -88,6 +90,10 @@ func NewConfig(configFilePath string) (*Config, error) {
 }
 
 func setDefaultsConfig(config *Config) {
+	if config.StatsWebhookPath == "" {
+		config.StatsWebhookPath = DefaultStatsWebhookPath
+	}
+
 	if config.LogDir == "" {
 		config.LogDir = DefaultLogDir
 	}
@@ -147,6 +153,8 @@ func validateConfig(config *Config) error {
 func ShowConfig(config *Config) {
 
 	zlog.Info().Bool("debug", config.Debug).Msg("CONF")
+
+	zlog.Info().Str("stats_webhook_path", config.StatsWebhookPath).Msg("CONF")
 
 	zlog.Info().Str("log_dir", config.LogDir).Msg("CONF")
 	zlog.Info().Str("log_name", config.LogName).Msg("CONF")

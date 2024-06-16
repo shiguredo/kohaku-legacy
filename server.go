@@ -97,6 +97,7 @@ func NewServer(c *Config, conn driver.Conn) (*Server, error) {
 	}
 
 	zlog.Info().
+		Bool("https", s.config.HTTPS).
 		Str("addr", s.config.ListenAddr).
 		Int("port", s.config.ListenPort).
 		Msg("SERVER-STARTED")
@@ -179,7 +180,6 @@ func (s *Server) setupEchoServer() error {
 		},
 	}))
 
-	// e.Use(httpLogger())
 	e.Use(middleware.Recover())
 
 	validator := validator.New()
@@ -193,6 +193,7 @@ func (s *Server) setupEchoServer() error {
 
 	// ヘルスチェック
 	e.GET("/.ok", s.ok)
+	e.GET("/", s.ok)
 
 	// 統計ウェブフックを処理する
 	e.POST(s.config.StatsWebhookPath, s.statsWebhook)
@@ -221,10 +222,12 @@ func (s *Server) Start(ctx context.Context) error {
 		defer close(ch)
 		if s.config.HTTPS {
 			if err := s.echo.Server.ListenAndServeTLS(s.config.TLSFullchainFile, s.config.TLSPrivkeyFile); err != http.ErrServerClosed {
+				zlog.Error().Err(err).Send()
 				ch <- err
 			}
 		} else {
 			if err := s.echo.Server.ListenAndServe(); err != http.ErrServerClosed {
+				zlog.Error().Err(err).Send()
 				ch <- err
 			}
 		}
@@ -262,6 +265,7 @@ func (s *Server) StartExporter(ctx context.Context) error {
 		}
 
 		if err != nil {
+			zlog.Error().Err(err).Send()
 			ch <- err
 		}
 	}()
