@@ -53,7 +53,7 @@ func (s *Server) rtcStats(c echo.Context, stats soraConnectionStats) error {
 			Float64("rtc_stats_timestamp", rtcStats.Timestamp).
 			Str("rtc_stats_type", rtcStats.Type).Send()
 
-		// マイクロ秒まで入れたいので CLickHouse DateTime64 にあわせて {秒}.{マイクロ秒} 形式に変換する
+		// マイクロ秒まで入れたいので ClickHouse DateTime64 にあわせて {秒}.{マイクロ秒} 形式に変換する
 		timestamp := float64(stats.Timestamp.UTC().UnixMicro()) / 1e6
 		rtcStatsTimestamp := (rtcStats.Timestamp / 1000)
 
