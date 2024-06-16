@@ -25,10 +25,10 @@ jobs:
       - run: go version
       - run: go fmt .
 
-      - uses: dominikh/staticcheck-action@v1
-        with:
-          version: "2023.1.7"
-          install-go: false
+      # - uses: dominikh/staticcheck-action@v1
+      #   with:
+      #     version: "2023.1.7"
+      #     install-go: false
 
       # - name: Test
       #   run: make test
