@@ -126,10 +126,6 @@ func (s *Server) setupEchoServer() error {
 		return err
 	}
 
-	e.Server = &http.Server{
-		Addr: net.JoinHostPort(s.config.ListenAddr, strconv.Itoa(s.config.ListenPort)),
-	}
-
 	// クライアント認証をするかどうかのチェック
 	if s.config.TLSVerifyCacertPath != "" {
 		clientCAPath := s.config.TLSVerifyCacertPath
@@ -217,16 +213,17 @@ func (s *Server) setupEchoExporter() {
 }
 
 func (s *Server) Start(ctx context.Context) error {
+	addr := net.JoinHostPort(s.config.ListenAddr, strconv.Itoa(s.config.ListenPort))
 	ch := make(chan error)
 	go func() {
 		defer close(ch)
 		if s.config.HTTPS {
-			if err := s.echo.Server.ListenAndServeTLS(s.config.TLSFullchainFile, s.config.TLSPrivkeyFile); err != http.ErrServerClosed {
+			if err := s.echo.StartTLS(addr, s.config.TLSFullchainFile, s.config.TLSPrivkeyFile); err != http.ErrServerClosed {
 				zlog.Error().Err(err).Send()
 				ch <- err
 			}
 		} else {
-			if err := s.echo.Server.ListenAndServe(); err != http.ErrServerClosed {
+			if err := s.echo.Start(addr); err != http.ErrServerClosed {
 				zlog.Error().Err(err).Send()
 				ch <- err
 			}
@@ -248,20 +245,16 @@ func (s *Server) Start(ctx context.Context) error {
 }
 
 func (s *Server) StartExporter(ctx context.Context) error {
+	addr := net.JoinHostPort(s.config.ExporterListenAddr, strconv.Itoa(s.config.ExporterListenPort))
 	ch := make(chan error)
 	go func() {
 		var err error
 		// exporter も HTTPS にしたい場合はこちら
 		if s.config.ExporterHTTPS {
-			err = s.echoExporter.StartTLS(
-				net.JoinHostPort(s.config.ExporterListenAddr, strconv.Itoa(s.config.ExporterListenPort)),
-				s.config.TLSFullchainFile, s.config.TLSPrivkeyFile,
-			)
+			err = s.echoExporter.StartTLS(addr, s.config.TLSFullchainFile, s.config.TLSPrivkeyFile)
 		} else {
 			// TODO: StartTLS 可能にする?
-			err = s.echoExporter.Start(
-				net.JoinHostPort(s.config.ExporterListenAddr, strconv.Itoa(s.config.ExporterListenPort)),
-			)
+			err = s.echoExporter.Start(addr)
 		}
 
 		if err != nil {
