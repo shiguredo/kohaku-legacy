@@ -19,6 +19,11 @@ Please read <https://github.com/shiguredo/oss/blob/master/README.en.md> before u
 
 <https://github.com/shiguredo/kohaku/tree/2023.1.1>
 
+## WebRTC Stats Viewer Kohaku
+
+- ウェブフック経由でのリアルタイムな可視化
+- ログ経由での永続的な可視化
+
 ## ライセンス
 
 Apache License 2.0
