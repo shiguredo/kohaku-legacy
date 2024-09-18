@@ -16,6 +16,7 @@ Please read <https://github.com/shiguredo/oss/blob/master/README.en.md> before u
 ## 現在 Kohaku はリニューアル中です
 
 リニューアルが終わるまでは 2023.1.1 をご利用ください。
+
 <https://github.com/shiguredo/kohaku/tree/2023.1.1>
 
 ## ライセンス
