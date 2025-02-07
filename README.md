@@ -19,13 +19,36 @@ Please read <https://github.com/shiguredo/oss/blob/master/README.en.md> before u
 
 <https://github.com/shiguredo/kohaku/tree/2023.1.1>
 
+## 次世代 Kohaku について
+
+現在、次世代 Kohaku を開発中です。次世代 Kohaku は Kohaku とは互換性がありません。
+
+次世代 Kohaku は WebRTC Stats Analyzer として、
+複数の OSS を組み合わせたソリューションとして提供予定です。
+
+2025 年 2 月の時点では、以下のような構成を予定しています。
+
+- Grafana
+- Grafana DuckDB DataSource Plugin
+- DuckDB
+- Fluent Bit
+- S3 または S3 互換オブジェクトストレージ (MinIO を含む)
+
+今までの Sora は TimescaleDB にデータを保存していましたが、統計やログの情報は膨大なためスケールが難しいという課題がありました。また、Kohaku を運用するコストもかかります。
+
+その課題を解決するため、統計エクスポーターや統計ウェブフックなどを利用せず、Sora が出力するログをオブジェクトストレージに転送し、それを DuckDB で解析するという仕組みを採用しました。
+
+スケールさせやすいオブジェクトストレージを軸とし、DuckDB での解析と Grafana での可視化を行う仕組みを提供予定です。
+
+2025 年 6 月までには公開予定です。
+
 ## ライセンス
 
 Apache License 2.0
 
 ```text
-Copyright 2021-2024, Hiroshi Yoshida (Original Author)
-Copyright 2021-2024, Shiguredo Inc.
+Copyright 2021-2025, Hiroshi Yoshida (Original Author)
+Copyright 2021-2025, Shiguredo Inc.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
