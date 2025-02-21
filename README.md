@@ -65,12 +65,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## 優先実装
-
-優先実装とは Sora のライセンスを契約頂いているお客様限定で Kohaku の実装予定機能を有償にて前倒しで実装することです。
-
-**詳細は Discord やメールなどでお気軽にお問い合わせください**
-
 ## 記事
 
 - [\[備忘録\] WebRTC Stats Collector Kohaku を触ってみた](https://zenn.dev/adaniya/articles/1a06e22a23927b)
