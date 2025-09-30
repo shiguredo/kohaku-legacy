@@ -1,33 +1,11 @@
 # WebRTC Stats Collector Kohaku (レガシー版)
 
 > [!IMPORTANT]  
-> このライブラリはメンテナンスモードで、バグフィックスのみ対応します
+> このライブラリはメンテナンスを終了しました。
 
-新しい Kohaku の公開までは 2023.1.1 をご利用ください。
+新しい Kohaku をご利用ください。
 
-<https://github.com/shiguredo/kohaku/tree/2023.1.1>
-
-## 新しい Kohaku について
-
-現在、新しい Kohaku を開発中です。新しい Kohaku はレガシー版の Kohaku とは互換性がありません。
-
-新しい Kohaku は WebRTC Stats Analyzer Kohaku として、
-複数の OSS を組み合わせたソリューションを提供予定です。
-
-- Grafana
-- Grafana DuckDB DataSource Plugin
-- DuckDB
-- Fluent Bit
-- MinIO
-  - S3 または S3 互換オブジェクトストレージサービスを利用可能
-
-今までの Sora は TimescaleDB にデータを保存していましたが、統計やログの情報は膨大なためスケールが難しいという課題がありました。また、Kohaku を運用するコストもかかります。
-
-その課題を解決するため、統計エクスポーターや統計ウェブフックなどを利用せず、Sora が出力するログをオブジェクトストレージに転送し、それを DuckDB で解析するという仕組みを採用しました。
-
-スケールさせやすいオブジェクトストレージを軸とし、DuckDB での解析と Grafana での可視化を行う仕組みを提供予定です。
-
-2025 年の春までには公開予定です。
+[shiguredo/kohaku](https://github.com/shiguredo/kohaku)
 
 # WebRTC Stats Collector Kohaku
 
