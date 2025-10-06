@@ -57,17 +57,16 @@ sequenceDiagram
   participant T as TimescaleDB
   participant G as Grafana
   note over K,T: DB 接続済み
-  note over S,K: HTTP/1 確立済み
   note over C,S: WebRTC 確立済み
   S->>+C: type: stats-req
   C->>-S: type: stats<br>WebRTC 統計情報
-  S-)K: WebRTC 統計情報 over HTTP/1.1
+  S->>K: 統計ウェブフック (HTTP/1.1 + JSON)
   K->>T: INSERT TO ...
   G->>T: SELECT ...
   T->>G: 結果
   S->>+C: type: stats-req
   C->>-S: type: stats<br>WebRTC 統計情報
-  S-)K: WebRTC 統計情報 over HTTP/1.1
+  S->>K: 統計ウェブフック (HTTP/1.1 + JSON)
   K->>T: INSERT TO ...
 ```
 
