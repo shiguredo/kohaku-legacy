@@ -100,9 +100,17 @@ func (s *Server) setupEchoServer() error {
 			return err
 		}
 
+		// 証明書を読み込む
+		cert, err := tls.LoadX509KeyPair(s.config.TLSFullchainFile, s.config.TLSPrivkeyFile)
+		if err != nil {
+			zlog.Error().Err(err).Send()
+			return err
+		}
+
 		tlsConfig := &tls.Config{
-			ClientAuth: tls.RequireAndVerifyClientCert,
-			ClientCAs:  certPool,
+			ClientAuth:   tls.RequireAndVerifyClientCert,
+			ClientCAs:    certPool,
+			Certificates: []tls.Certificate{cert},
 		}
 		e.Server = &http.Server{
 			TLSConfig: tlsConfig,
@@ -186,9 +194,18 @@ func (s *Server) Start(ctx context.Context) error {
 	go func() {
 		defer close(ch)
 		if s.config.HTTPS {
-			if err := s.echo.StartTLS(addr, s.config.TLSFullchainFile, s.config.TLSPrivkeyFile); err != http.ErrServerClosed {
-				zlog.Error().Err(err).Send()
-				ch <- err
+			// TLSConfig が既に設定されている場合は StartServer を使う
+			if s.echo.Server != nil && s.echo.Server.TLSConfig != nil {
+				s.echo.Server.Addr = addr
+				if err := s.echo.StartServer(s.echo.Server); err != http.ErrServerClosed {
+					zlog.Error().Err(err).Send()
+					ch <- err
+				}
+			} else {
+				if err := s.echo.StartTLS(addr, s.config.TLSFullchainFile, s.config.TLSPrivkeyFile); err != http.ErrServerClosed {
+					zlog.Error().Err(err).Send()
+					ch <- err
+				}
 			}
 		} else {
 			if err := s.echo.Start(addr); err != http.ErrServerClosed {

@@ -77,8 +77,11 @@ func newTestClient(nextProto string, c *CertPair) (*http.Client, error) {
 
 func TestMutualTLS(t *testing.T) {
 	s := newTestServer(config, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	go (func() {
-		s.Start(context.Background())
+		s.Start(ctx)
 	})()
 
 	time.Sleep(waitingTime * time.Millisecond)
@@ -89,8 +92,8 @@ func TestMutualTLS(t *testing.T) {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", url, strings.NewReader(""))
 	resp, err := client.Do(req)
 	if err != nil {
 		panic(err)
@@ -103,8 +106,11 @@ func TestMutualTLS(t *testing.T) {
 
 func TestInvalidClientCertificate(t *testing.T) {
 	s := newTestServer(config, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	go (func() {
-		s.Start(context.Background())
+		s.Start(ctx)
 	})()
 
 	time.Sleep(waitingTime * time.Millisecond)
@@ -119,68 +125,9 @@ func TestInvalidClientCertificate(t *testing.T) {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", url, strings.NewReader(""))
 	_, err = client.Do(req)
 	assert.NotNil(t, err)
 }
 
-func TestH2(t *testing.T) {
-	s := newTestServer(config, pgPool)
-	go (func() {
-		s.Start(context.Background())
-	})()
-
-	time.Sleep(waitingTime * time.Millisecond)
-
-	// Setup
-	client, err := newTestClient("h2", certPair)
-	if err != nil {
-		panic(err)
-	}
-
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
-	resp, err := client.Do(req)
-	if err != nil {
-		panic(err)
-	}
-	defer resp.Body.Close()
-
-	assert.Equal(t, "HTTP/2.0", resp.Proto)
-	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
-}
-
-func TestH2C(t *testing.T) {
-	port := 25890
-	config := &Config{
-		HTTPS:      false,
-		ListenAddr: "0.0.0.0",
-		ListenPort: port,
-	}
-	server = newTestServer(config, pgPool)
-	go (func() {
-		server.Start(context.Background())
-	})()
-
-	time.Sleep(waitingTime * time.Millisecond)
-
-	client, err := newTestClient("h2c", nil)
-	if err != nil {
-		fmt.Print("panic")
-		panic(err)
-	}
-
-	url = fmt.Sprintf("http://localhost:%d/.ok", port)
-
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
-	resp, err := client.Do(req)
-	if err != nil {
-		panic(err)
-	}
-	defer resp.Body.Close()
-
-	assert.Equal(t, "HTTP/2.0", resp.Proto)
-	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
-}

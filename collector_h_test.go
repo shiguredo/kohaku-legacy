@@ -23,7 +23,6 @@ const (
 
 var (
 	timestamp, _ = time.Parse(time.RFC3339Nano, "2021-12-23T02:25:07.471546Z")
-	multistream  = true
 	simulcast    = false
 	spotlight    = false
 
@@ -43,7 +42,6 @@ var (
 		ClientID:     "QJ253E85SH1C170WQSPYJGFHCR",
 		ConnectionID: "QJ253E85SH1C170WQSPYJGFHCR",
 		Role:         "sendrecv",
-		Multistream:  &multistream,
 		Simulcast:    &simulcast,
 		Spotlight:    &spotlight,
 	}
@@ -669,7 +667,6 @@ func TestMissingMultistream(t *testing.T) {
         "transportId": "RTCTransport_data_1"
       }`))
 	soraConnectionStatsJSON := collectorSoraConnectionStatsJSON
-	soraConnectionStatsJSON.Multistream = nil
 	soraConnectionStatsJSON.Stats = stats
 	body, err := json.Marshal(soraConnectionStatsJSON)
 	if err != nil {
