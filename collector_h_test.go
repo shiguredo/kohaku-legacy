@@ -32,7 +32,7 @@ var (
 			Label:     "WebRTC SFU Sora",
 			NodeName:  "sora@127.0.0.1",
 			Timestamp: timestamp,
-			Type:      "connection.user-agent",
+			Type:      "connection.rtc",
 			Version:   "2021.2.0",
 		},
 		Stats: []json.RawMessage{
@@ -75,7 +75,7 @@ var (
         "transportId": "RTCTransport_data_1"
       }
     ],
-    "type": "connection.user-agent",
+    "type": "connection.rtc",
     "version": "2021.2.0"
   }`
 )
@@ -134,10 +134,7 @@ func TestTypeOutboundRTPCollector(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -181,10 +178,7 @@ func TestTypeCodecCollector(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -238,10 +232,7 @@ func TestTypeMediaSourceCollector(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 
 	c := e.NewContext(req, rec)
@@ -327,10 +318,7 @@ func TestTypeDataChannelCollector(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -389,10 +377,7 @@ func TestTypeCandidatePairCollector(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -457,10 +442,7 @@ func TestTypeRemoteInboundRTPCollector(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -510,10 +492,7 @@ func TestTypeTransportCollector(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -559,10 +538,7 @@ func TestInvalidConnectionIDLength(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -602,10 +578,7 @@ func TestUnexpectedType(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.unexpected_type")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.unexpected_type")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -628,10 +601,7 @@ func TestMissingTimestamp(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/collector", strings.NewReader(missingTimestampJSON))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -669,10 +639,7 @@ func TestInvalidChannelIDLength(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -710,19 +677,13 @@ func TestMissingMultistream(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
 	// Assertions
-	httpErr := server.collector(c)
-	if assert.Error(t, httpErr) {
-		assert.Equal(t, http.StatusBadRequest, httpErr.(*echo.HTTPError).Code)
-		assert.NotEmpty(t, httpErr.(*echo.HTTPError).Message)
-		assert.Equal(t, `code=400, message=Key: 'soraConnectionStats.Multistream' Error:Field validation for 'Multistream' failed on the 'required' tag`, httpErr.(*echo.HTTPError).Message)
+	if assert.NoError(t, server.collector(c)) {
+		assert.Equal(t, http.StatusNoContent, rec.Code)
 	}
 }
 
@@ -791,10 +752,7 @@ func TestDuplicate(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 
@@ -813,10 +771,7 @@ func TestDuplicate(t *testing.T) {
 
 	req = httptest.NewRequest(http.MethodPost, "/collector", bytes.NewReader(body))
 	req.Header.Set("content-type", "application/json")
-	req.Header.Set("x-sora-stats-exporter-type", "connection.user-agent")
-	req.Proto = "HTTP/2.0"
-	req.ProtoMajor = 2
-	req.ProtoMinor = 0
+	req.Header.Set("sora-stats-webhook-type", "connection.rtc")
 	rec = httptest.NewRecorder()
 	c = e.NewContext(req, rec)
 

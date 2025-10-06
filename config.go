@@ -56,10 +56,6 @@ type Config struct {
 	TLSFullchainFile    string `ini:"tls_fullchain_file"`
 	TLSPrivkeyFile      string `ini:"tls_privkey_file"`
 	TLSVerifyCacertPath string `ini:"tls_verify_cacert_path"`
-
-	HTTP2MaxConcurrentStreams uint32 `ini:"http2_max_concurrent_streams"`
-	HTTP2MaxReadFrameSize     uint32 `ini:"http2_max_read_frame_size"`
-	HTTP2IdleTimeout          uint32 `ini:"http2_idle_timeout"`
 }
 
 func NewConfig(configFilePath string) (*Config, error) {
