@@ -19,7 +19,8 @@ Please read <https://github.com/shiguredo/oss/blob/master/README.en.md> before u
 ## WebRTC Stats Collector Kohaku について
 
 > [!CAUTION]
-> Kohaku 2023.1.2 を利用する場合、統計ウェブフックを利用する必要があります。
+> Kohaku 2023.1.2 では Sora の統計ウェブフック機能を利用します。
+> 統計エクスポーターは利用できません。
 
 Kohaku はクライアントと Sora の統計情報を Sora の統計ウェブフックを受け取り、整理してタイムシリーズデータベースに格納するゲートウェイです。タイムシリーズデータベースは TimescaleDB のみに対応しています。
 
@@ -74,7 +75,7 @@ sequenceDiagram
 
 Apache License 2.0
 
-```
+```text
 Copyright 2021-2025, Hiroshi Yoshida (Original Author)
 Copyright 2021-2025, Shiguredo Inc.
 
