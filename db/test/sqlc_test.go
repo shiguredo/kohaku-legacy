@@ -35,7 +35,7 @@ func base32edUUIDv4() string {
 
 func TestMain(m *testing.M) {
 	pool, err := dockertest.NewPool("")
-	pool.MaxWait = 60 * time.Second
+	pool.MaxWait = 10 * time.Second
 	if err != nil {
 		log.Fatalf("Could not connect to docker: %s", err)
 	}
