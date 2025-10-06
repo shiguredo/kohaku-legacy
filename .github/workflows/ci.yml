@@ -35,4 +35,10 @@ jobs:
         run: make test
 
       - name: Build
-        run: make
+        run: make build
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kohaku-binaries
+          path: dist/*

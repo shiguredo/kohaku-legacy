@@ -20,6 +20,12 @@
   - @voluntas
 - [UPDATE] リリースワークフローで ghr を廃止し gh コマンドを利用するように変更
   - @voluntas
+- [UPDATE] CI と リリースワークフローでビルドしたバイナリを GitHub Actions の artifact にアップロードするように変更
+  - @voluntas
+- [FIX] db/test のスキーマファイルのパスを修正
+  - @voluntas
+- [FIX] db/test の MaxWait を 60秒に延長
+  - @voluntas
 - [UPDATE] Go 1.25.1 に上げる
   - @voluntas
 - [UPDATE] 依存ライブラリを更新する
