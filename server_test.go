@@ -131,3 +131,76 @@ func TestInvalidClientCertificate(t *testing.T) {
 	assert.NotNil(t, err)
 }
 
+func TestHTTP(t *testing.T) {
+	httpConfig := &Config{
+		HTTPS:      false,
+		ListenAddr: "0.0.0.0",
+		ListenPort: port + 1,
+	}
+	s := newTestServer(httpConfig, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	go (func() {
+		s.Start(ctx)
+	})()
+
+	time.Sleep(waitingTime * time.Millisecond)
+
+	// Setup
+	client := &http.Client{}
+
+	httpURL := fmt.Sprintf("http://localhost:%d/.ok", port+1)
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", httpURL, strings.NewReader(""))
+	resp, err := client.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	assert.Equal(t, "HTTP/1.1", resp.Proto)
+	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
+}
+
+func TestHTTPSWithoutClientCertificate(t *testing.T) {
+	httpsConfig := &Config{
+		TLSFullchainFile: "cert/server/server.pem",
+		TLSPrivkeyFile:   "cert/server/server.key",
+		HTTPS:            true,
+		ListenAddr:       "0.0.0.0",
+		ListenPort:       port + 2,
+	}
+	s := newTestServer(httpsConfig, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	go (func() {
+		s.Start(ctx)
+	})()
+
+	time.Sleep(waitingTime * time.Millisecond)
+
+	// Setup
+	tlsConfig := &tls.Config{
+		InsecureSkipVerify: true,
+	}
+	client := &http.Client{
+		Transport: &http.Transport{
+			TLSClientConfig: tlsConfig,
+		},
+	}
+
+	httpsURL := fmt.Sprintf("https://localhost:%d/.ok", port+2)
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", httpsURL, strings.NewReader(""))
+	resp, err := client.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	assert.Equal(t, "HTTP/1.1", resp.Proto)
+	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
+}
+
