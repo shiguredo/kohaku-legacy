@@ -15,6 +15,8 @@
 
 - [CHANGE] 統計エクスポーター (Stats Exporter) のサポートを廃止する
   - @voluntas
+- [CHANGE] /.ok エンドポイントを HTTP/2 から HTTP/1.1 に変更する
+  - @voluntas
 - [ADD] 統計ウェブフック (Stats Webhook) のサポートを追加する
   - HTTP/1.1 + JSON を利用
   - @voluntas
