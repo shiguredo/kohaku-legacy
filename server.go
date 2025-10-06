@@ -172,7 +172,7 @@ func (s *Server) setupEchoServer() error {
 	e.GET("/.ok", s.ok)
 
 	// 統計情報を突っ込むところ
-	// Stats Webhook と Stats Exporter の両方に対応
+	// Stats Webhook に対応
 	e.POST("/collector", s.collector)
 
 	s.echo = e
