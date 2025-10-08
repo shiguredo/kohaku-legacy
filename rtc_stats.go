@@ -3,8 +3,9 @@ package kohaku
 import (
 	"encoding/json"
 
+	"github.com/jackc/pgtype"
 	"github.com/labstack/echo/v4"
-	zlog "github.com/rs/zerolog/log"
+	db "github.com/shiguredo/kohaku/gen/sqlc"
 )
 
 type RTCStats struct {
@@ -13,32 +14,34 @@ type RTCStats struct {
 	Type      string  `json:"type"`
 }
 
-// type SoraRtcStats struct {
-// 	Timestamp time.Time `json:"timestamp"`
-//
-// 	Label    string
-// 	Version  string
-// 	NodeName string
-//
-// 	Multistream bool
-// 	Simulcast   bool
-// 	Spotlight   bool
-//
-// 	Role         string
-// 	ChannelID    string
-// 	SessionID    string
-// 	ClientID     string
-// 	ConnectionID string
-//
-// 	RtcStatsTimestamp float64
-// 	RtcStatsType      string
-// 	RtcStatsID        string
-// 	RtcStatsData      json.RawMessage
-// }
+func (s *Server) collectorRtcStats(c echo.Context, stats soraConnectionStats) error {
+	// Stats Webhook では multistream フィールドが存在しないため、デフォルト値 false を設定
+	multistream := false
 
-func (s *Server) rtcStats(c echo.Context, stats soraConnectionStats) error {
-	// TODO: Insert する場合は batch が良さそう
+	if err := s.query.InsertSoraConnection(c.Request().Context(), db.InsertSoraConnectionParams{
+		Timestamp:    stats.Timestamp,
+		Label:        stats.Label,
+		Version:      stats.Version,
+		NodeName:     stats.NodeName,
+		Multistream:  multistream,
+		Simulcast:    *stats.Simulcast,
+		Spotlight:    *stats.Spotlight,
+		Role:         db.SoraConnectionRole(stats.Role),
+		ChannelID:    stats.ChannelID,
+		SessionID:    stats.SessionID,
+		ClientID:     stats.ClientID,
+		ConnectionID: stats.ConnectionID,
+	}); err != nil {
+		return err
+	}
+
 	for _, v := range stats.Stats {
+		// ここで data をいれる JSONB を用意する
+		var jsonb pgtype.JSONB
+		if err := jsonb.Set(v); err != nil {
+			return err
+		}
+
 		// timestamp と id と type のみを取り出す
 		rtcStats := new(RTCStats)
 		if err := json.Unmarshal(v, &rtcStats); err != nil {
@@ -46,47 +49,22 @@ func (s *Server) rtcStats(c echo.Context, stats soraConnectionStats) error {
 		}
 		// TODO: ここで timestamp と id と type が空の場合はエラーにする
 
-		zlog.Debug().
-			Time("timestamp", stats.Timestamp).
-			Str("channel_id", stats.ChannelID).
-			Str("connection_id", stats.ConnectionID).
-			Float64("rtc_stats_timestamp", rtcStats.Timestamp).
-			Str("rtc_stats_type", rtcStats.Type).Send()
-
-		// マイクロ秒まで入れたいので ClickHouse DateTime64 にあわせて {秒}.{マイクロ秒} 形式に変換する
-		timestamp := float64(stats.Timestamp.UTC().UnixMicro()) / 1e6
-		rtcStatsTimestamp := (rtcStats.Timestamp / 1000)
-
-		// INSERT する
-		if err := s.conn.Exec(c.Request().Context(), `
-			INSERT INTO sora_rtc_stats (
-				timestamp,
-				version, label, node_name,
-				multistream, simulcast, spotlight,
-				role,
-				channel_id, session_id, client_id, connection_id,
-				rtc_stats_timestamp, rtc_stats_type, rtc_stats_id,
-				rtc_stats_data
-			) VALUES (
-				?,
-				?, ?, ?,
-				?, ?, ?,
-				?,
-				?, ?, ?, ?,
-				?, ?, ?,
-				?
-			)`,
-			timestamp,
-			stats.Version, stats.Label, stats.NodeName,
-			stats.Multistream, stats.Simulcast, stats.Spotlight,
-			stats.Role,
-			stats.ChannelID, stats.SessionID, stats.ClientID, stats.ConnectionID,
-			rtcStatsTimestamp, rtcStats.Type, rtcStats.ID,
-			// stats は json.RawMessage なので string() で囲むだけ
-			string(v),
-		); err != nil {
+		/*
+			保存する、ただし channel_id と connection_id と rtc_stats_id と rtc_stats_type が同一の場合、
+			rtc_stats_timestamp 以外が変更されていた場合のみ更新する
+		*/
+		if err := s.query.InsertSoraUserAgentStats(c.Request().Context(), db.InsertSoraUserAgentStatsParams{
+			Timestamp:         stats.Timestamp,
+			ChannelID:         stats.ChannelID,
+			ConnectionID:      stats.ConnectionID,
+			RtcStatsTimestamp: rtcStats.Timestamp,
+			RtcStatsType:      rtcStats.Type,
+			RtcStatsID:        rtcStats.ID,
+			RtcStatsData:      jsonb,
+		}); err != nil {
 			return err
 		}
+
 	}
 
 	return nil

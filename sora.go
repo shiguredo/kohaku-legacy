@@ -21,7 +21,7 @@ type soraStats struct {
 	NodeName string `json:"node_name" validate:"required"`
 }
 
-// type: connection.rtc / type: connection.sora
+// type: connection.user-agent / type: connection.rtc
 type soraConnectionStats struct {
 	soraStats
 
@@ -30,9 +30,8 @@ type soraConnectionStats struct {
 		false が入ってきた時常にエラーになる。
 		そのため *bool にして nil か true か false かの 3 択判定にする
 	*/
-	Multistream *bool `json:"multistream" validate:"required"`
-	Simulcast   *bool `json:"simulcast" validate:"required"`
-	Spotlight   *bool `json:"spotlight" validate:"required"`
+	Simulcast *bool `json:"simulcast" validate:"required"`
+	Spotlight *bool `json:"spotlight" validate:"required"`
 
 	Role         string `json:"role" validate:"required,len=8"`
 	ChannelID    string `json:"channel_id" validate:"required,maxb=255"`
@@ -40,7 +39,8 @@ type soraConnectionStats struct {
 	ClientID     string `json:"client_id" validate:"required,maxb=255"`
 	ConnectionID string `json:"connection_id" validate:"required,len=26"`
 
-	Stats []json.RawMessage `json:"stats" validate:"required"`
+	// Stats Webhook では stats はオプション
+	Stats []json.RawMessage `json:"stats" validate:"omitempty"`
 }
 
 // 最大バイトサイズ

@@ -7,29 +7,28 @@ on:
 
 jobs:
   release:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v6
         with:
-          go-version-file: ./go.mod
+          # go-version-file: ./go.mod
+          go-version: "^1.25.1"
           cache: false
 
-      - run: go version
-      - run: go fmt .
-
-      - run: go install github.com/tcnksm/ghr@latest
-
       - name: Build
-        run: |
-          GOOS=linux GOARCH=amd64 go build -o dist/kohaku_linux_amd64 cmd/kohaku/main.go
-          GOOS=linux GOARCH=arm64 go build -o dist/kohaku_linux_arm64 cmd/kohaku/main.go
-          GOOS=darwin GOARCH=amd64 go build -o dist/kohaku_darwin_amd64 cmd/kohaku/main.go
-          GOOS=darwin GOARCH=arm64 go build -o dist/kohaku_darwin_arm64 cmd/kohaku/main.go
-          gzip dist/*
+        run: make build
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kohaku-binaries
+          path: dist/*
 
       - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ghr -t "${{ secrets.GITHUB_TOKEN }}" -u "${{ github.repository_owner }}" -r "kohaku" --replace "${GITHUB_REF##*/}" dist/
+          gh release create "${GITHUB_REF##*/}" dist/* --repo "${{ github.repository }}"

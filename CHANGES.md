@@ -9,36 +9,27 @@
 - FIX
   - バグ修正
 
-## feature/clickhouse
-
-- [CHANGE] go.mod で go 1.22.4 を要求するようにする
-  - @voluntas
-- [CHANGE] 統計エクスポーターから統計ウェブフックへ変更する
-  - HTTP/2 対応を削除
-  - 設定ファイルに stats_webhook_path を追加
-  - @voluntas
-- [CHANGE] TimescaleDB から ClickHouse へ変更する
-  - 設定ファイルに clickhouse_addr を追加
-  - 設定ファイルに clickhouse_port を追加
-  - 設定ファイルに clickhouse_database を追加
-  - 設定ファイルに clickhouse_username を追加
-  - 設定ファイルに clickhouse_password を追加
-  - @voluntas
-
 ## develop
 
-- [UPDATE] sqlc 1.24.0 にする
+## 2023.1.2
+
+- [CHANGE] 統計エクスポーター (Stats Exporter) のサポートを廃止する
   - @voluntas
-- [ADD] linux arm64 ビルドを追加する
-- [CHANGE] go.mod で go 1.21.4 を要求するようにする
+- [CHANGE] /.ok エンドポイントを HTTP/2 から HTTP/1.1 に変更する
   - @voluntas
-- [CHANGE] ci の go バージョン指定を go.mod に切り戻す
+- [ADD] 統計ウェブフック (Stats Webhook) のサポートを追加する
+  - HTTP/1.1 + JSON を利用
   - @voluntas
-- [ADD] rtc-stats ダッシュボードに data-channel のグラフを追加する
-  - @tnamao
-- [FIX] `kohaku` ダッシュボードの from - to のタイムスタンプのミリ秒の扱いを変更する
-  - ミリ秒以下を from は切り捨て、to は切り上げする
-  - @tnamao
+- [UPDATE] リリースワークフローで ghr を廃止し gh コマンドを利用するように変更
+  - @voluntas
+- [UPDATE] CI でビルドしたバイナリを GitHub Actions の artifact にアップロードするように変更
+  - @voluntas
+- [FIX] db/test のスキーマファイルのパスを修正
+  - @voluntas
+- [UPDATE] Go 1.25.1 に上げる
+  - @voluntas
+- [UPDATE] 依存ライブラリを更新する
+  - @voluntas
 
 ## 2023.1.1
 

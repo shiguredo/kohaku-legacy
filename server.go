@@ -12,15 +12,13 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
+	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/labstack/echo-contrib/prometheus"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	zlog "github.com/rs/zerolog/log"
-
-	"github.com/ClickHouse/clickhouse-go/v2"
-	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+	db "github.com/shiguredo/kohaku/gen/sqlc"
 
 	"github.com/go-playground/validator/v10"
 )
@@ -28,68 +26,36 @@ import (
 type Server struct {
 	config *Config
 
-	conn driver.Conn
+	pool  *pgxpool.Pool
+	query *db.Queries
 
 	echo         *echo.Echo
 	echoExporter *echo.Echo
 }
 
-func NewConnect(config *Config) (driver.Conn, error) {
-	addr := fmt.Sprintf("%s:%d", config.ClickHouseAddr, config.ClickHousePort)
-	conn, err := clickhouse.Open(&clickhouse.Options{
-		Protocol: clickhouse.Native,
-		Addr:     []string{addr},
-		Auth: clickhouse.Auth{
-			Database: config.ClickHouseDatabase,
-			Username: config.ClickHouseUsername,
-			Password: config.ClickHousePassword,
-		},
-		ClientInfo: clickhouse.ClientInfo{
-			Products: []struct {
-				Name    string
-				Version string
-			}{
-				{Name: "kohaku-app", Version: "0.1"},
-			},
-		},
-		Debug: config.ClickHouseDebug,
-		Debugf: func(format string, v ...any) {
-			fmt.Printf(format+"\n", v...)
-		},
-		// この辺りの設定は外に出すか検討
-		Settings: clickhouse.Settings{
-			"max_execution_time": 60,
-		},
-		Compression: &clickhouse.Compression{
-			Method: clickhouse.CompressionLZ4,
-		},
-		DialTimeout:          time.Second * 30,
-		MaxOpenConns:         5,
-		MaxIdleConns:         5,
-		ConnMaxLifetime:      time.Duration(10) * time.Minute,
-		ConnOpenStrategy:     clickhouse.ConnOpenInOrder,
-		BlockBufferSize:      10,
-		MaxCompressionBuffer: 10240,
-		// FIXME: これは開発中のみ false で実際は false にする
-		// TODO: オプションで外出しにするべき
-		// TLS: &tls.Config{
-		// 	InsecureSkipVerify: true,
-		// },
-	})
+func NewPool(connStr string) (*pgxpool.Pool, error) {
+	config, err := pgxpool.ParseConfig(connStr)
 	if err != nil {
 		return nil, err
 	}
-	if err := conn.Ping(context.Background()); err != nil {
-		// TODO: error log
+
+	pool, err := pgxpool.ConnectConfig(context.Background(), config)
+	if err != nil {
 		return nil, err
 	}
-	return conn, nil
+
+	if err := pool.Ping(context.Background()); err != nil {
+		return nil, err
+	}
+
+	return pool, nil
 }
 
-func NewServer(c *Config, conn driver.Conn) (*Server, error) {
+func NewServer(c *Config, pool *pgxpool.Pool) (*Server, error) {
 	s := &Server{
 		config: c,
-		conn:   conn,
+		pool:   pool,
+		query:  db.New(pool),
 	}
 
 	if err := s.setupEchoServer(); err != nil {
@@ -97,7 +63,6 @@ func NewServer(c *Config, conn driver.Conn) (*Server, error) {
 	}
 
 	zlog.Info().
-		Bool("https", s.config.HTTPS).
 		Str("addr", s.config.ListenAddr).
 		Int("port", s.config.ListenPort).
 		Msg("SERVER-STARTED")
@@ -126,20 +91,35 @@ func (s *Server) setupEchoServer() error {
 		return err
 	}
 
-	// クライアント認証をするかどうかのチェック
-	if s.config.TLSVerifyCacertPath != "" {
-		clientCAPath := s.config.TLSVerifyCacertPath
-		certPool, err := appendCerts(clientCAPath)
+	// HTTPS を使う場合は TLSConfig を設定する
+	if s.config.HTTPS {
+		// 証明書を読み込む
+		cert, err := tls.LoadX509KeyPair(s.config.TLSFullchainFile, s.config.TLSPrivkeyFile)
 		if err != nil {
 			zlog.Error().Err(err).Send()
 			return err
 		}
 
 		tlsConfig := &tls.Config{
-			ClientAuth: tls.RequireAndVerifyClientCert,
-			ClientCAs:  certPool,
+			Certificates: []tls.Certificate{cert},
 		}
-		e.Server.TLSConfig = tlsConfig
+
+		// クライアント認証を使う場合は ClientAuth と ClientCAs を設定する
+		if s.config.TLSVerifyCacertPath != "" {
+			clientCAPath := s.config.TLSVerifyCacertPath
+			certPool, err := appendCerts(clientCAPath)
+			if err != nil {
+				zlog.Error().Err(err).Send()
+				return err
+			}
+
+			tlsConfig.ClientAuth = tls.RequireAndVerifyClientCert
+			tlsConfig.ClientCAs = certPool
+		}
+
+		e.Server = &http.Server{
+			TLSConfig: tlsConfig,
+		}
 	}
 
 	e.Pre(middleware.RemoveTrailingSlash())
@@ -176,6 +156,7 @@ func (s *Server) setupEchoServer() error {
 		},
 	}))
 
+	// e.Use(httpLogger())
 	e.Use(middleware.Recover())
 
 	validator := validator.New()
@@ -189,10 +170,10 @@ func (s *Server) setupEchoServer() error {
 
 	// ヘルスチェック
 	e.GET("/.ok", s.ok)
-	e.GET("/", s.ok)
 
-	// 統計ウェブフックを処理する
-	e.POST(s.config.StatsWebhookPath, s.statsWebhook)
+	// 統計情報を突っ込むところ
+	// Stats Webhook に対応
+	e.POST("/collector", s.collector)
 
 	s.echo = e
 
@@ -218,7 +199,8 @@ func (s *Server) Start(ctx context.Context) error {
 	go func() {
 		defer close(ch)
 		if s.config.HTTPS {
-			if err := s.echo.StartTLS(addr, s.config.TLSFullchainFile, s.config.TLSPrivkeyFile); err != http.ErrServerClosed {
+			s.echo.Server.Addr = addr
+			if err := s.echo.StartServer(s.echo.Server); err != http.ErrServerClosed {
 				zlog.Error().Err(err).Send()
 				ch <- err
 			}
@@ -245,20 +227,23 @@ func (s *Server) Start(ctx context.Context) error {
 }
 
 func (s *Server) StartExporter(ctx context.Context) error {
-	addr := net.JoinHostPort(s.config.ExporterListenAddr, strconv.Itoa(s.config.ExporterListenPort))
 	ch := make(chan error)
 	go func() {
 		var err error
 		// exporter も HTTPS にしたい場合はこちら
 		if s.config.ExporterHTTPS {
-			err = s.echoExporter.StartTLS(addr, s.config.TLSFullchainFile, s.config.TLSPrivkeyFile)
+			err = s.echoExporter.StartTLS(
+				net.JoinHostPort(s.config.ExporterListenAddr, strconv.Itoa(s.config.ExporterListenPort)),
+				s.config.TLSFullchainFile, s.config.TLSPrivkeyFile,
+			)
 		} else {
 			// TODO: StartTLS 可能にする?
-			err = s.echoExporter.Start(addr)
+			err = s.echoExporter.Start(
+				net.JoinHostPort(s.config.ExporterListenAddr, strconv.Itoa(s.config.ExporterListenPort)),
+			)
 		}
 
 		if err != nil {
-			zlog.Error().Err(err).Send()
 			ch <- err
 		}
 	}()
