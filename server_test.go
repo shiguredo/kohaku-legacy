@@ -77,8 +77,11 @@ func newTestClient(nextProto string, c *CertPair) (*http.Client, error) {
 
 func TestMutualTLS(t *testing.T) {
 	s := newTestServer(config, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	go (func() {
-		s.Start(context.Background())
+		s.Start(ctx)
 	})()
 
 	time.Sleep(waitingTime * time.Millisecond)
@@ -89,8 +92,8 @@ func TestMutualTLS(t *testing.T) {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", url, strings.NewReader(""))
 	resp, err := client.Do(req)
 	if err != nil {
 		panic(err)
@@ -103,8 +106,11 @@ func TestMutualTLS(t *testing.T) {
 
 func TestInvalidClientCertificate(t *testing.T) {
 	s := newTestServer(config, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	go (func() {
-		s.Start(context.Background())
+		s.Start(ctx)
 	})()
 
 	time.Sleep(waitingTime * time.Millisecond)
@@ -119,68 +125,82 @@ func TestInvalidClientCertificate(t *testing.T) {
 		panic(err)
 	}
 
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", url, strings.NewReader(""))
 	_, err = client.Do(req)
 	assert.NotNil(t, err)
 }
 
-func TestH2(t *testing.T) {
-	s := newTestServer(config, pgPool)
+func TestHTTP(t *testing.T) {
+	httpConfig := &Config{
+		HTTPS:      false,
+		ListenAddr: "0.0.0.0",
+		ListenPort: port + 1,
+	}
+	s := newTestServer(httpConfig, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	go (func() {
-		s.Start(context.Background())
+		s.Start(ctx)
 	})()
 
 	time.Sleep(waitingTime * time.Millisecond)
 
 	// Setup
-	client, err := newTestClient("h2", certPair)
-	if err != nil {
-		panic(err)
-	}
+	client := &http.Client{}
 
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
+	httpURL := fmt.Sprintf("http://localhost:%d/.ok", port+1)
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", httpURL, strings.NewReader(""))
 	resp, err := client.Do(req)
 	if err != nil {
 		panic(err)
 	}
 	defer resp.Body.Close()
 
-	assert.Equal(t, "HTTP/2.0", resp.Proto)
+	assert.Equal(t, "HTTP/1.1", resp.Proto)
 	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
 }
 
-func TestH2C(t *testing.T) {
-	port := 25890
-	config := &Config{
-		HTTPS:      false,
-		ListenAddr: "0.0.0.0",
-		ListenPort: port,
+func TestHTTPSWithoutClientCertificate(t *testing.T) {
+	httpsConfig := &Config{
+		TLSFullchainFile: "cert/server/server.pem",
+		TLSPrivkeyFile:   "cert/server/server.key",
+		HTTPS:            true,
+		ListenAddr:       "0.0.0.0",
+		ListenPort:       port + 2,
 	}
-	server = newTestServer(config, pgPool)
+	s := newTestServer(httpsConfig, pgPool)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	go (func() {
-		server.Start(context.Background())
+		s.Start(ctx)
 	})()
 
 	time.Sleep(waitingTime * time.Millisecond)
 
-	client, err := newTestClient("h2c", nil)
-	if err != nil {
-		fmt.Print("panic")
-		panic(err)
+	// Setup
+	tlsConfig := &tls.Config{
+		InsecureSkipVerify: true,
+	}
+	client := &http.Client{
+		Transport: &http.Transport{
+			TLSClientConfig: tlsConfig,
+		},
 	}
 
-	url = fmt.Sprintf("http://localhost:%d/.ok", port)
-
-	ctx := context.Background()
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, strings.NewReader(""))
+	httpsURL := fmt.Sprintf("https://localhost:%d/.ok", port+2)
+	reqCtx := context.Background()
+	req, _ := http.NewRequestWithContext(reqCtx, "GET", httpsURL, strings.NewReader(""))
 	resp, err := client.Do(req)
 	if err != nil {
 		panic(err)
 	}
 	defer resp.Body.Close()
 
-	assert.Equal(t, "HTTP/2.0", resp.Proto)
+	assert.Equal(t, "HTTP/1.1", resp.Proto)
 	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
 }
+

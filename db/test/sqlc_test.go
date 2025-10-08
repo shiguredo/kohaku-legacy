@@ -47,7 +47,7 @@ func TestMain(m *testing.M) {
 	containerName := "test"
 
 	// ./db/schema.sql のパスを取得する
-	schemaPath := filepath.Join(root, "kohaku", "db", "schema.sql")
+	schemaPath := filepath.Join(root, "kohaku-legacy", "db", "schema.sql")
 	schemaFilename := filepath.Base(schemaPath)
 	mountFiles := []string{}
 	mountPath := fmt.Sprintf("%s:/docker-entrypoint-initdb.d/%s", schemaPath, schemaFilename)

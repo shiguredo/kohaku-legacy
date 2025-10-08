@@ -9,12 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// TODO: HTTP/1.1 のテストを追加する
 func TestOK(t *testing.T) {
 	// Setup
 	e := server.echo
 	req := httptest.NewRequest(http.MethodPost, "/.ok", strings.NewReader(""))
-	req.Proto = "HTTP/2.0"
+	req.Proto = "HTTP/1.1"
 	rec := httptest.NewRecorder()
 	c := e.NewContext(req, rec)
 

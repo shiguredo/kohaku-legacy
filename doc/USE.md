@@ -22,7 +22,7 @@ $ cp config_example.ini config.ini
 
 ## 開発環境での利用
 
-HTTPS 設定無効にすることで HTTP/2 over TCP (h2c) での通信が利用できます。
+HTTPS 設定を無効にすることで HTTP/1.1 での通信が利用できます。
 この場合は証明書の設定は不要です。
 
 ### Kohaku 側の設定
@@ -33,10 +33,10 @@ https = false
 
 ### Sora 側の設定
 
-HTTP にすることで HTTP/2 over TCP (h2c) を利用して接続しに行きます。
+URL を http にすることで HTTP/1.1 で Kohaku に接続しにいきます。
 
 ```ini
-stats_collector_url = http://192.0.2.10:5890/collector
+stats_webhook_url = http://192.0.2.10:5890/collector
 ```
 
 ## 起動

@@ -14,13 +14,16 @@ type RTCStats struct {
 	Type      string  `json:"type"`
 }
 
-func (s *Server) collectorUserAgentStats(c echo.Context, stats soraConnectionStats) error {
+func (s *Server) collectorRtcStats(c echo.Context, stats soraConnectionStats) error {
+	// Stats Webhook では multistream フィールドが存在しないため、デフォルト値 false を設定
+	multistream := false
+
 	if err := s.query.InsertSoraConnection(c.Request().Context(), db.InsertSoraConnectionParams{
 		Timestamp:    stats.Timestamp,
 		Label:        stats.Label,
 		Version:      stats.Version,
 		NodeName:     stats.NodeName,
-		Multistream:  *stats.Multistream,
+		Multistream:  multistream,
 		Simulcast:    *stats.Simulcast,
 		Spotlight:    *stats.Spotlight,
 		Role:         db.SoraConnectionRole(stats.Role),

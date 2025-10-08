@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/labstack/echo-contrib/prometheus"
@@ -20,9 +19,6 @@ import (
 	"github.com/labstack/echo/v4/middleware"
 	zlog "github.com/rs/zerolog/log"
 	db "github.com/shiguredo/kohaku/gen/sqlc"
-
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
 
 	"github.com/go-playground/validator/v10"
 )
@@ -83,12 +79,6 @@ func NewServer(c *Config, pool *pgxpool.Pool) (*Server, error) {
 }
 
 func (s *Server) setupEchoServer() error {
-	h2s := &http2.Server{
-		MaxConcurrentStreams: s.config.HTTP2MaxConcurrentStreams,
-		MaxReadFrameSize:     s.config.HTTP2MaxReadFrameSize,
-		IdleTimeout:          time.Duration(s.config.HTTP2IdleTimeout) * time.Second,
-	}
-
 	e := echo.New()
 	// stdout にバナー出さない
 	e.HideBanner = true
@@ -101,29 +91,35 @@ func (s *Server) setupEchoServer() error {
 		return err
 	}
 
-	e.Server = &http.Server{
-		Addr:    net.JoinHostPort(s.config.ListenAddr, strconv.Itoa(s.config.ListenPort)),
-		Handler: h2c.NewHandler(e, h2s),
-	}
-
-	// クライアント認証をするかどうかのチェック
-	if s.config.TLSVerifyCacertPath != "" {
-		clientCAPath := s.config.TLSVerifyCacertPath
-		certPool, err := appendCerts(clientCAPath)
+	// HTTPS を使う場合は TLSConfig を設定する
+	if s.config.HTTPS {
+		// 証明書を読み込む
+		cert, err := tls.LoadX509KeyPair(s.config.TLSFullchainFile, s.config.TLSPrivkeyFile)
 		if err != nil {
 			zlog.Error().Err(err).Send()
 			return err
 		}
 
 		tlsConfig := &tls.Config{
-			ClientAuth: tls.RequireAndVerifyClientCert,
-			ClientCAs:  certPool,
+			Certificates: []tls.Certificate{cert},
 		}
-		e.Server.TLSConfig = tlsConfig
-	}
 
-	if err := http2.ConfigureServer(e.Server, h2s); err != nil {
-		return err
+		// クライアント認証を使う場合は ClientAuth と ClientCAs を設定する
+		if s.config.TLSVerifyCacertPath != "" {
+			clientCAPath := s.config.TLSVerifyCacertPath
+			certPool, err := appendCerts(clientCAPath)
+			if err != nil {
+				zlog.Error().Err(err).Send()
+				return err
+			}
+
+			tlsConfig.ClientAuth = tls.RequireAndVerifyClientCert
+			tlsConfig.ClientCAs = certPool
+		}
+
+		e.Server = &http.Server{
+			TLSConfig: tlsConfig,
+		}
 	}
 
 	e.Pre(middleware.RemoveTrailingSlash())
@@ -176,6 +172,7 @@ func (s *Server) setupEchoServer() error {
 	e.GET("/.ok", s.ok)
 
 	// 統計情報を突っ込むところ
+	// Stats Webhook に対応
 	e.POST("/collector", s.collector)
 
 	s.echo = e
@@ -197,16 +194,19 @@ func (s *Server) setupEchoExporter() {
 }
 
 func (s *Server) Start(ctx context.Context) error {
+	addr := net.JoinHostPort(s.config.ListenAddr, strconv.Itoa(s.config.ListenPort))
 	ch := make(chan error)
 	go func() {
 		defer close(ch)
 		if s.config.HTTPS {
-			if err := s.echo.Server.ListenAndServeTLS(s.config.TLSFullchainFile, s.config.TLSPrivkeyFile); err != http.ErrServerClosed {
+			s.echo.Server.Addr = addr
+			if err := s.echo.StartServer(s.echo.Server); err != http.ErrServerClosed {
+				zlog.Error().Err(err).Send()
 				ch <- err
 			}
 		} else {
-			// HTTP/2 over TCP
-			if err := s.echo.Server.ListenAndServe(); err != http.ErrServerClosed {
+			if err := s.echo.Start(addr); err != http.ErrServerClosed {
+				zlog.Error().Err(err).Send()
 				ch <- err
 			}
 		}
