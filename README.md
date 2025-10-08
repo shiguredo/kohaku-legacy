@@ -22,6 +22,10 @@ Please read <https://github.com/shiguredo/oss/blob/master/README.en.md> before u
 > Kohaku 2023.1.2 では Sora の統計ウェブフック機能を利用します。
 > 統計エクスポーターは利用できません。
 
+> [!CAUTION]
+> Kohaku 2023.1.1 では Sora の統計エクスポーター機能を利用します。
+> 統計ウェブフックは利用できません。
+
 Kohaku はクライアントと Sora の統計情報を Sora の統計ウェブフックを受け取り、整理してタイムシリーズデータベースに格納するゲートウェイです。タイムシリーズデータベースは TimescaleDB のみに対応しています。
 
 ## 特徴
